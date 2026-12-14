@@ -24,6 +24,8 @@ L'expéditeur reçoit une réponse qui dit ce qui est parti à l'impression et, 
 
 Les mails traités sont effacés de la boîte au bout de 7 jours (réglable).
 
+Le capteur `sensor.imprimante_par_mail` donne l'état de l'app dans Home Assistant (prête, imprimante éteinte, boîte mail refusée), le dernier document imprimé et les dernières lignes du journal.
+
 ## Réglages
 
 | Réglage | Rôle |

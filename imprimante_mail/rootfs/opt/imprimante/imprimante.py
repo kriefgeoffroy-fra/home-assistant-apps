@@ -9,6 +9,7 @@ s'imprime jamais. Répond à l'expéditeur pour dire ce qui est parti.
 from __future__ import annotations
 
 import codecs
+import collections
 import csv
 import email
 import email.policy
@@ -35,11 +36,11 @@ import unicodedata
 import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from email.message import EmailMessage
 from pathlib import Path
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 
 DATA = Path(os.environ.get("IMPRIMANTE_DATA", "/data"))
 OPTIONS = DATA / "options.json"
@@ -266,6 +267,57 @@ def ecouter_entree(file_reglages: queue.Queue) -> None:
                     continue
             if isinstance(objet, dict):
                 file_reglages.put(objet)
+
+
+# ---------------------------------------------------------------- statut dans Home Assistant
+
+class Memoire(logging.Handler):
+    """Garde les dernières lignes du journal, pour les montrer dans Home Assistant."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.INFO)
+        self.lignes: collections.deque[str] = collections.deque(maxlen=12)
+        self.setFormatter(logging.Formatter("%(asctime)s %(message)s", "%d/%m %H:%M"))
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.lignes.append(self.format(record)[:220])
+
+
+class Statut:
+    """Publie l'état de l'app dans un capteur Home Assistant : sensor.imprimante_par_mail."""
+
+    def __init__(self, memoire: Memoire) -> None:
+        self.memoire = memoire
+        self.etat = "démarrage"
+        self.attributs: dict = {"version": VERSION}
+        self.publie: tuple | None = None
+        self.depuis = 0.0
+
+    def mettre(self, etat: str | None = None, **attributs) -> None:
+        if etat is not None:
+            self.etat = etat
+        self.attributs.update(attributs)
+
+    def publier(self) -> None:
+        jeton = os.environ.get("SUPERVISOR_TOKEN")
+        url = os.environ.get("IMPRIMANTE_HA_URL", "http://supervisor/core/api")
+        if not jeton:
+            return
+        attributs = dict(self.attributs, journal=list(self.memoire.lignes), friendly_name="Imprimante par mail",
+                         icon="mdi:printer-pos-outline")
+        empreinte = (self.etat, json.dumps(attributs, sort_keys=True, ensure_ascii=False))
+        if empreinte == self.publie and time.time() - self.depuis < 600:
+            return
+        requete = urllib.request.Request(f"{url}/states/sensor.imprimante_par_mail", method="POST",
+                                         data=json.dumps({"state": self.etat, "attributes": attributs}).encode(),
+                                         headers={"Authorization": f"Bearer {jeton}",
+                                                  "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(requete, timeout=15):
+                pass
+            self.publie, self.depuis = empreinte, time.time()
+        except Exception as err:  # noqa: BLE001
+            log.debug("Statut non publié : %s", err)
 
 
 # ---------------------------------------------------------------- état
@@ -536,6 +588,7 @@ class FileImpression:
         self.injoignable_depuis: float | None = None
         self.derniere_recherche = 0.0
         self.injoignable_signale = False
+        self.dernier_imprime: tuple[str, str] | None = None
 
     # -- CUPS
     def demarrer_cups(self) -> None:
@@ -722,6 +775,7 @@ class FileImpression:
             etat, message = self.etat_travail(int(numero))
             if etat == 9:
                 log.info("Imprimé : %s.", info.get("nom"))
+                self.dernier_imprime = (info.get("nom"), datetime.now().isoformat(timespec="seconds"))
             elif etat == 8 and "no files" in message.lower():
                 log.info("Travail %s interrompu par un redémarrage, sans doute déjà imprimé (%s).",
                          numero, info.get("nom"))
@@ -987,6 +1041,9 @@ def attendre(file_reglages: queue.Queue, secondes: float) -> None:
 def principal() -> None:
     logging.basicConfig(level=logging.INFO, stream=sys.stdout, format="%(asctime)s %(levelname)s %(message)s",
                         datefmt="%d/%m %H:%M:%S")
+    memoire = Memoire()
+    log.addHandler(memoire)
+    statut = Statut(memoire)
     logging.getLogger("dkim").setLevel(logging.WARNING)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     DATA.mkdir(parents=True, exist_ok=True)
@@ -1010,7 +1067,11 @@ def principal() -> None:
                 boite, pause_jusqua, echecs, averti = None, 0.0, 0, False
                 file.derniere_tentative = 0.0
             r = lire_reglages()
+            statut.mettre(boite=r["adresse"], imprimante=r["imprimante"],
+                          expediteurs=len(r["expediteurs_autorises"]))
             if not reglages_complets(r):
+                statut.mettre("réglages manquants")
+                statut.publier()
                 if not averti:
                     log.info("En attente des réglages : serveur mail, adresse, mot de passe, "
                              "expéditeurs autorisés et imprimante.")
@@ -1038,7 +1099,13 @@ def principal() -> None:
                         etat.d["nettoyage"] = date.today().isoformat()
                         etat.sauver()
                     echecs = 0
+                    if not file.prete:
+                        statut.mettre("imprimante éteinte")
+                    else:
+                        statut.mettre("prête")
                 except ErreurAuthentification as err:
+                    statut.mettre("boîte mail refusée", derniere_erreur=str(err)[:200],
+                                  derniere_erreur_le=datetime.now().isoformat(timespec="seconds"))
                     log.error("La boîte mail refuse la connexion (%s). Vérifie l'adresse et le mot de passe ; "
                               "nouvel essai dans une heure.", err)
                     boite, pause_jusqua = None, time.time() + 3600
@@ -1046,6 +1113,8 @@ def principal() -> None:
                     echecs += 1
                     attente = min(600, INTERVALLE * 2 ** min(echecs, 5))
                     log.warning("Connexion à la boîte mail impossible (%s) : nouvel essai dans %d s.", err, attente)
+                    statut.mettre("boîte mail injoignable", derniere_erreur=str(err)[:200],
+                                  derniere_erreur_le=datetime.now().isoformat(timespec="seconds"))
                     if boite is not None:
                         boite.fermer()
                     boite, pause_jusqua = None, time.time() + attente
@@ -1053,6 +1122,12 @@ def principal() -> None:
                 file.verifier_travaux(r)
             except Exception:  # noqa: BLE001
                 log.exception("Souci en suivant les impressions")
+            en_attente = len(etat.d["suivis"]) + (len([p for p in ATTENTE.iterdir() if p.is_dir()])
+                                                   if ATTENTE.exists() else 0)
+            statut.mettre(documents_en_attente=en_attente)
+            if file.dernier_imprime:
+                statut.mettre(dernier_imprime=file.dernier_imprime[0], dernier_imprime_le=file.dernier_imprime[1])
+            statut.publier()
             attendre(file_reglages, INTERVALLE)
     finally:
         if boite is not None:
