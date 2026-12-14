@@ -1,5 +1,5 @@
 name: Imprimante par mail
-version: "1.0.0"
+version: "1.0.1"
 slug: imprimante_mail
 description: Imprime les documents envoyés à une adresse mail dédiée (PDF, Word, photos)
 url: https://github.com/kriefgeoffroy-fra/home-assistant-apps/tree/main/imprimante_mail

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Imprimante par mail.
 
-Relève une boîte mail dédiée et imprime ce que les expéditeurs autorisés y
-envoient : PDF, documents bureautiques, photos, ou le texte du mail quand il
-n'a pas de pièce jointe. Répond à l'expéditeur pour dire ce qui est parti.
+Relève une boîte mail dédiée et imprime les pièces jointes que les expéditeurs
+autorisés y envoient : PDF, documents bureautiques, photos. Le texte du mail ne
+s'imprime jamais. Répond à l'expéditeur pour dire ce qui est parti.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ import email
 import email.policy
 import email.utils
 import grp
-import html
 import imaplib
 import ipaddress
 import json
@@ -36,11 +35,11 @@ import unicodedata
 import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from email.message import EmailMessage
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 DATA = Path(os.environ.get("IMPRIMANTE_DATA", "/data"))
 OPTIONS = DATA / "options.json"
@@ -179,16 +178,6 @@ def port_ouvert(hote: str, port: int, delai: float = 2.0) -> bool:
             return True
     except OSError:
         return False
-
-
-def date_en_francais(valeur) -> str:
-    try:
-        d = email.utils.parsedate_to_datetime(str(valeur))
-        if d.tzinfo is not None:
-            d = d.astimezone()
-    except (TypeError, ValueError):
-        return str(valeur or "")
-    return f"{JOURS_FR[d.weekday()]} {d.day} {MOIS_FR[d.month - 1]} {d.year} à {d:%H:%M}"
 
 
 # ---------------------------------------------------------------- réglages
@@ -473,75 +462,6 @@ def parties_documents(msg: EmailMessage):
         if ext in EXT_IMAGES and cid and cid in cid_utilises and len(donnees) < 40_000:
             continue  # logo ou image de signature affichée dans le mail
         yield (nom or f"document{ext}"), ext, donnees
-
-
-def localiser_images(contenu: str, msg: EmailMessage, dossier: Path) -> str:
-    """Rend lisibles par LibreOffice les images du mail : intégrées (cid:) et distantes."""
-    par_cid: dict[str, str] = {}
-    for partie in msg.walk():
-        cid = (partie.get("Content-ID") or "").strip().strip("<>")
-        if cid and partie.get_content_maintype() == "image":
-            fichier = dossier / f"cid-{len(par_cid)}{TYPES.get(partie.get_content_type(), '.img')}"
-            fichier.write_bytes(partie.get_payload(decode=True) or b"")
-            par_cid[cid.lower()] = fichier.name
-    contenu = re.sub(r"cid:([^\"'\s>)]+)", lambda m: par_cid.get(m.group(1).lower(), m.group(0)), contenu, flags=re.I)
-
-    compteur = {"n": 0}
-
-    def telecharger(m: re.Match) -> str:
-        if compteur["n"] >= 30:
-            return m.group(1) + m.group(3)
-        compteur["n"] += 1
-        try:
-            requete = urllib.request.Request(html.unescape(m.group(2)), headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(requete, timeout=6) as reponse:
-                donnees = reponse.read(5_000_001)
-            if len(donnees) > 5_000_000:
-                raise ValueError("image trop lourde")
-            fichier = dossier / f"web-{compteur['n']}.img"
-            fichier.write_bytes(donnees)
-            return m.group(1) + fichier.name + m.group(3)
-        except Exception:  # noqa: BLE001
-            return m.group(1) + m.group(3)
-
-    contenu = re.sub(r"(<img\b[^>]*?\bsrc\s*=\s*[\"'])(https?://[^\"']+)([\"'])", telecharger, contenu, flags=re.I)
-    contenu = re.sub(r"<script\b.*?</script>", "", contenu, flags=re.I | re.S)
-    contenu = re.sub(r"<link\b[^>]*>", "", contenu, flags=re.I)
-    return re.sub(r"url\(\s*['\"]?https?://[^)]*\)", "none", contenu, flags=re.I)
-
-
-def corps_vers_pdf(msg: EmailMessage, dossier: Path) -> Path | None:
-    """Met le texte du mail en PDF, avec l'expéditeur, la date et l'objet en tête."""
-    partie_html = msg.get_body(preferencelist=("html",))
-    partie_texte = msg.get_body(preferencelist=("plain",))
-    entete = ('<p style="font-family:Arial,sans-serif;font-size:9pt;color:#444444">'
-              f'<b>De :</b> {html.escape(str(msg.get("From", "")))}<br>'
-              f'<b>Date :</b> {html.escape(date_en_francais(msg.get("Date")))}<br>'
-              f'<b>Objet :</b> {html.escape(str(msg.get("Subject", "") or ""))}</p><hr>')
-    if partie_html is not None:
-        contenu = partie_html.get_content()
-        visible = re.sub(r"<[^>]+>|&nbsp;|\s", "", re.sub(r"<(style|script)\b.*?</\1>", "", contenu, flags=re.I | re.S))
-        if not visible and "<img" not in contenu.lower():
-            return None
-        contenu = localiser_images(contenu, msg, dossier)
-        if re.search(r"<body\b[^>]*>", contenu, re.I):
-            document = re.sub(r"(<body\b[^>]*>)", lambda m: m.group(1) + entete, contenu, count=1, flags=re.I)
-        else:
-            document = f'<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>{entete}{contenu}</body></html>'
-        if "charset" not in document[:2000].lower():
-            document = document.replace("<head>", '<head><meta charset="utf-8">', 1)
-    elif partie_texte is not None:
-        texte = partie_texte.get_content().strip()
-        if not texte:
-            return None
-        document = ('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>' + entete +
-                    '<pre style="white-space:pre-wrap;font-family:Arial,sans-serif;font-size:11pt">' +
-                    html.escape(texte) + "</pre></body></html>")
-    else:
-        return None
-    source = dossier / "mail.html"
-    source.write_text(document, encoding="utf-8")
-    return bureau_vers_pdf(source, dossier)
 
 
 # ---------------------------------------------------------------- imprimante (CUPS)
@@ -881,9 +801,10 @@ def texte_reponse(envoyes: list[str], refus: list[tuple[str, str]], allumee: boo
     if refus:
         details = enumerer([f"{nom} ({raison})" for nom, raison in refus])
         paragraphes.append(("Pas imprimé : " if envoyes else "Je n'ai rien pu imprimer : ") + details + ".")
-    if not envoyes:
-        if not refus:
-            paragraphes.append("Je n'ai rien trouvé à imprimer dans ce mail, ni pièce jointe ni texte.")
+    if not envoyes and not refus:
+        paragraphes.append("Ce mail n'a pas de pièce jointe, alors rien n'est imprimé. J'imprime seulement les "
+                           "fichiers joints : PDF, Word, Excel, PowerPoint et photos.")
+    elif not envoyes:
         paragraphes.append(FORMATS)
     return "\n\n".join(paragraphes + [SIGNATURE])
 
@@ -968,13 +889,6 @@ def traiter_message(brut: bytes, r: dict, file: FileImpression) -> None:
             except Exception:  # noqa: BLE001
                 log.exception("Erreur en préparant %s", nom)
                 refus.append((nom, "erreur inattendue"))
-        if not prets and not refus:
-            try:
-                pdf = corps_vers_pdf(msg, dossier)
-                if pdf is not None:
-                    prets.append(("le texte du mail", pdf))
-            except Echec as err:
-                refus.append(("le texte du mail", str(err)))
         for nom, pdf in prets:
             info = {"dest": adresse, "nom": nom, "sujet": sujet, "msgid": msgid}
             try:

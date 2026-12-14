@@ -1,13 +1,12 @@
 # Imprimante par mail
 
-L'app relève une boîte mail réservée à l'imprimante et imprime ce qu'on y envoie. On envoie un mail avec un fichier joint, et la feuille sort.
+L'app relève une boîte mail réservée à l'imprimante et imprime les pièces jointes qu'on y envoie. On envoie un mail avec un fichier joint, et la feuille sort. Le texte du mail ne s'imprime jamais.
 
-## Ce qui s'imprime
+## Les pièces jointes qui s'impriment
 
 - les PDF
 - les documents Word, Excel, PowerPoint, LibreOffice, RTF et texte
 - les photos (JPEG, PNG, HEIC et les autres formats courants), mises à la taille d'une page A4
-- le texte du mail lui-même, s'il n'y a aucune pièce jointe
 
 ## Dans l'objet du mail
 
