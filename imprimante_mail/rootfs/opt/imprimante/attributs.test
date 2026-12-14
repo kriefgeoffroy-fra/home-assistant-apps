@@ -1,0 +1,14 @@
+# Interroge l'imprimante : identifiant unique, modèle et état.
+{
+	NAME "Attributs de l'imprimante"
+	OPERATION Get-Printer-Attributes
+	GROUP operation-attributes-tag
+	ATTR charset attributes-charset utf-8
+	ATTR naturalLanguage attributes-natural-language en
+	ATTR uri printer-uri $uri
+	ATTR keyword requested-attributes printer-uuid,printer-make-and-model,printer-state
+	STATUS successful-ok
+	DISPLAY printer-uuid
+	DISPLAY printer-make-and-model
+	DISPLAY printer-state
+}

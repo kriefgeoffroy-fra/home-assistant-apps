@@ -1,0 +1,31 @@
+configuration:
+  serveur_mail:
+    name: Mail server
+    description: IMAP and SMTP server of the dedicated mailbox, for example mail.mydomain.com
+  adresse:
+    name: Mailbox address
+    description: The email address reserved for the printer
+  mot_de_passe:
+    name: Password
+    description: The password of that mailbox
+  expediteurs_autorises:
+    name: Allowed senders
+    description: Only mail from these addresses gets printed
+  imprimante:
+    name: Printer
+    description: IP address of the printer on the home network, for example 192.168.1.20
+  port_imap:
+    name: IMAP port
+    description: Usually 993 (encrypted)
+  port_smtp:
+    name: SMTP port
+    description: Usually 465 (encrypted)
+  verifier_dkim:
+    name: Check mail signatures
+    description: Rejects mail whose DKIM signature does not match the sender
+  repondre:
+    name: Reply to the sender
+    description: Sends a short mail saying what was sent to the printer
+  conserver_jours:
+    name: Retention
+    description: Days before processed mail is deleted from the mailbox

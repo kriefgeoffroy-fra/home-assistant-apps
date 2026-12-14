@@ -1,0 +1,15 @@
+# Donne l'état d'un travail d'impression (variable « numero »).
+{
+	NAME "Etat d'un travail"
+	OPERATION Get-Job-Attributes
+	GROUP operation-attributes-tag
+	ATTR charset attributes-charset utf-8
+	ATTR naturalLanguage attributes-natural-language en
+	ATTR uri printer-uri $uri
+	ATTR integer job-id $numero
+	ATTR name requesting-user-name root
+	ATTR keyword requested-attributes job-state,job-printer-state-message
+	STATUS successful-ok
+	DISPLAY job-state
+	DISPLAY job-printer-state-message
+}

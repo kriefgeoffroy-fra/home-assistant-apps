@@ -1,0 +1,31 @@
+configuration:
+  serveur_mail:
+    name: Serveur mail
+    description: Serveur IMAP et SMTP de la boîte dédiée, par exemple mail.mondomaine.fr
+  adresse:
+    name: Adresse de la boîte
+    description: L'adresse mail réservée à l'imprimante
+  mot_de_passe:
+    name: Mot de passe
+    description: Le mot de passe de cette boîte
+  expediteurs_autorises:
+    name: Expéditeurs autorisés
+    description: Seuls les mails venant de ces adresses sont imprimés
+  imprimante:
+    name: Imprimante
+    description: Adresse IP de l'imprimante sur le réseau de la maison, par exemple 192.168.1.20
+  port_imap:
+    name: Port IMAP
+    description: 993 en général (connexion chiffrée)
+  port_smtp:
+    name: Port SMTP
+    description: 465 en général (connexion chiffrée)
+  verifier_dkim:
+    name: Vérifier la signature des mails
+    description: Refuse un mail dont la signature DKIM ne correspond pas à l'expéditeur
+  repondre:
+    name: Répondre à l'expéditeur
+    description: Envoie un petit mail pour dire ce qui part à l'impression
+  conserver_jours:
+    name: Durée de conservation
+    description: Nombre de jours avant d'effacer de la boîte les mails déjà traités

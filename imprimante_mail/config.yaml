@@ -1,0 +1,36 @@
+name: Imprimante par mail
+version: "1.0.0"
+slug: imprimante_mail
+description: Imprime les documents envoyés à une adresse mail dédiée (PDF, Word, photos)
+url: https://github.com/kriefgeoffroy-fra/home-assistant-apps/tree/main/imprimante_mail
+arch:
+  - amd64
+  - aarch64
+init: true
+startup: application
+boot: auto
+stdin: true
+hassio_api: true
+options:
+  serveur_mail: ""
+  adresse: ""
+  mot_de_passe: ""
+  expediteurs_autorises: []
+  imprimante: ""
+  port_imap: 993
+  port_smtp: 465
+  verifier_dkim: true
+  repondre: true
+  conserver_jours: 7
+schema:
+  serveur_mail: str?
+  adresse: str?
+  mot_de_passe: password?
+  expediteurs_autorises:
+    - email
+  imprimante: str?
+  port_imap: port
+  port_smtp: port
+  verifier_dkim: bool
+  repondre: bool
+  conserver_jours: int(1,60)
