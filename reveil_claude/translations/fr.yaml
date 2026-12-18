@@ -1,0 +1,34 @@
+configuration:
+  cle_github:
+    name: Clé GitHub
+    description: Jeton GitHub à grain fin, limité au dépôt de l'action, avec le droit « Actions » en lecture et écriture
+  cle_claude:
+    name: Clé Claude
+    description: Jeton du bouton d'appel de la tâche planifiée (déclencheur API), qui commence par sk-ant-oat01-
+  depot_github:
+    name: Dépôt GitHub
+    description: Le dépôt de l'action, sous la forme propriétaire/dépôt
+  action_github:
+    name: Action GitHub
+    description: Le nom du fichier de l'action, par exemple nuit.yml
+  entrees_action:
+    name: Entrées de l'action
+    description: Une ligne par entrée, sous la forme nom=valeur
+  heure_action:
+    name: Heure de l'action
+    description: Heure du lancement quotidien, sous la forme HH:MM, à l'heure de Home Assistant
+  adresse_claude:
+    name: Adresse de la tâche de Claude
+    description: L'adresse du bouton d'appel, qui finit par /fire
+  liste:
+    name: Liste à surveiller
+    description: La liste de tâches dont une nouvelle demande réveille Claude, par exemple todo.demandes
+  pauses:
+    name: Pauses
+    description: Plages sans réveil, sous la forme HH:MM-HH:MM, par exemple quand la tâche passe déjà d'elle-même
+  attente_minutes:
+    name: Attente avant le réveil
+    description: Minutes sans nouvelle demande avant de réveiller Claude, pour grouper plusieurs demandes
+  plafond_jour:
+    name: Réveils par jour au plus
+    description: Au-delà, les demandes attendent le lendemain ou le passage programmé de la tâche

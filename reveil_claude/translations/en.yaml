@@ -1,0 +1,34 @@
+configuration:
+  cle_github:
+    name: GitHub key
+    description: Fine-grained GitHub token limited to the workflow's repository, with Actions read and write
+  cle_claude:
+    name: Claude key
+    description: Token of the scheduled task's API trigger, starting with sk-ant-oat01-
+  depot_github:
+    name: GitHub repository
+    description: The workflow's repository, as owner/repository
+  action_github:
+    name: GitHub workflow
+    description: The workflow file name, for example nightly.yml
+  entrees_action:
+    name: Workflow inputs
+    description: One line per input, as name=value
+  heure_action:
+    name: Workflow time
+    description: Daily run time, as HH:MM, in Home Assistant's time zone
+  adresse_claude:
+    name: Claude task address
+    description: The API trigger address, ending with /fire
+  liste:
+    name: Watched list
+    description: The to-do list whose new items wake Claude, for example todo.requests
+  pauses:
+    name: Pauses
+    description: Time ranges without wake-ups, as HH:MM-HH:MM, for example when the task already runs on its own
+  attente_minutes:
+    name: Wait before waking
+    description: Minutes without a new item before waking Claude, to group several items
+  plafond_jour:
+    name: Daily wake-up cap
+    description: Beyond it, items wait for the next day or the task's own scheduled run

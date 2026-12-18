@@ -1,0 +1,40 @@
+name: Réveil de Claude
+version: "1.0.0"
+slug: reveil_claude
+description: Lance une action GitHub à heure fixe et réveille une tâche planifiée de Claude quand une liste reçoit une demande
+url: https://github.com/kriefgeoffroy-fra/home-assistant-apps/tree/main/reveil_claude
+arch:
+  - amd64
+  - aarch64
+init: true
+startup: application
+boot: auto
+stdin: true
+hassio_api: true
+homeassistant_api: true
+options:
+  cle_github: ""
+  cle_claude: ""
+  depot_github: ""
+  action_github: ""
+  entrees_action: []
+  heure_action: ""
+  adresse_claude: ""
+  liste: ""
+  pauses: []
+  attente_minutes: 2
+  plafond_jour: 10
+schema:
+  cle_github: password?
+  cle_claude: password?
+  depot_github: str?
+  action_github: str?
+  entrees_action:
+    - str
+  heure_action: str?
+  adresse_claude: str?
+  liste: str?
+  pauses:
+    - str
+  attente_minutes: int(1,30)
+  plafond_jour: int(1,48)
