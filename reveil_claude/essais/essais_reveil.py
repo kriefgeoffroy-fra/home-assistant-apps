@@ -42,6 +42,7 @@ class Faux:
         self.cles_claude = {CLE_CLAUDE}
         self.lancements: list[dict] = []
         self.reponses_lancement: list[int] = []   # codes à renvoyer avant de réussir
+        self.reponses_verif: list[int] = []       # pareil pour la vérification de la clé
         self.executions: list[dict] = []
         self.reveils: list[dict] = []
         self.reponses_reveil: list[tuple[int, dict]] = []
@@ -110,6 +111,8 @@ class Gestion(BaseHTTPRequestHandler):
             entete = {"GitHub-Authentication-Token-Expiration": "2027-12-19 12:00:00 UTC"}
             base = "/github/repos/proprio/depot/actions/workflows/nuit.yml"
             if chemin == base and methode == "GET":
+                if FAUX.reponses_verif:
+                    return self._repondre(FAUX.reponses_verif.pop(0), {"message": "refus d'essai"}, entete)
                 return self._repondre(200, {"id": 1, "name": "Relevé"}, entete)
             if chemin == base + "/dispatches" and methode == "POST":
                 if FAUX.reponses_lancement:
@@ -269,6 +272,69 @@ class Action(Base):
         FAUX.options["cle_github"] = CLE_GITHUB                 # nouvelle clé saisie dans l'app
         self.tours(app, h, 3)
         self.assertEqual(len(FAUX.lancements), 1)
+
+    def test_refus_passager_la_veille(self):
+        app, h = self.preparer("2026-12-18T21:47:00")          # 22 h 47 à Paris
+        FAUX.reponses_verif = [403]
+        self.tours(app, h, 2)
+        self.assertEqual(FAUX.capteur[-1]["state"], "clé GitHub refusée")
+        self.assertIn("refus d'essai", " ".join(FAUX.capteur[-1]["attributes"]["journal"]))
+        self.tours(app, h, 60)                                 # revérifiée au bout d'une heure
+        self.assertEqual(FAUX.capteur[-1]["state"], "prêt")
+        self.assertEqual(FAUX.capteur[-1]["attributes"]["cle_github"], "valable")
+        self.tours(app, h, 6 * 60, pas=1)                      # jusqu'à 5 h 49
+        self.assertEqual(len(FAUX.lancements), 1)
+
+    def test_part_meme_si_la_verification_reste_refusee(self):
+        app, h = self.preparer("2026-12-19T04:00:00")
+        FAUX.reponses_verif = [403] * 100
+        self.tours(app, h, 28)
+        self.assertEqual(FAUX.capteur[-1]["state"], "clé GitHub refusée")
+        self.tours(app, h, 4)
+        self.assertEqual(len(FAUX.lancements), 1)
+        self.assertEqual(FAUX.capteur[-1]["state"], "prêt")
+
+    def test_refus_passager_a_l_heure(self):
+        app, h = self.preparer("2026-12-19T04:29:30")
+        FAUX.reponses_lancement = [403, 404, 401]
+        self.tours(app, h, 12)
+        self.assertEqual(len(FAUX.lancements), 1)
+        self.assertGreaterEqual(FAUX.lancements[0]["heure"], utc("2026-12-19T04:39:00"))  # trois minutes d'écart
+        self.assertEqual(app.etat.d["action"]["resultat"], "en cours")
+        self.assertEqual(FAUX.capteur[-1]["state"], "prêt")
+
+    def test_refus_toute_la_fenetre_puis_le_lendemain(self):
+        app, h = self.preparer("2026-12-19T04:29:30")
+        FAUX.reponses_lancement = [403] * 100
+        self.tours(app, h, 60)
+        self.assertEqual(FAUX.lancements, [])
+        essais = [r for r in FAUX.requetes if r.endswith("/dispatches")]
+        self.assertEqual(len(essais), 7)                       # de 5 h 30 à 5 h 48, puis plus rien
+        self.assertEqual(app.etat.d["action"]["resultat"], "pas partie ce matin (refusée par GitHub, code 403)")
+        self.assertEqual(app.etat.d["action_jour"], "2026-12-19")
+        FAUX.reponses_lancement = []
+        self.tours(app, h, 24 * 60, pas=2)
+        self.assertEqual(len(FAUX.lancements), 1)
+        self.assertEqual(FAUX.lancements[0]["heure"].date().isoformat(), "2026-12-20")
+
+    def test_un_refus_qui_dure_ne_remplit_pas_le_journal(self):
+        app, h = self.preparer("2026-12-19T10:00:00")
+        FAUX.reponses_verif = [403] * 100
+        self.tours(app, h, 10 * 60, pas=1)
+        verifs = [r for r in FAUX.requetes if r.endswith("/nuit.yml")]
+        self.assertEqual(len(verifs), 10)                      # une par heure
+        lignes = [x for x in FAUX.capteur[-1]["attributes"]["journal"] if "403" in x]
+        self.assertEqual(len(lignes), 1)
+
+    def test_lancement_a_la_main_leve_le_refus(self):
+        app, h = self.preparer("2026-12-19T15:00:00")
+        FAUX.reponses_verif = [403]
+        self.tours(app, h, 1)
+        self.assertEqual(FAUX.capteur[-1]["state"], "clé GitHub refusée")
+        app.file.put({"commande": "lancer_action"})
+        self.tours(app, h, 1)
+        self.assertEqual(len(FAUX.lancements), 1)
+        self.assertEqual(FAUX.capteur[-1]["state"], "prêt")
 
     def test_lit_l_expiration_de_la_cle(self):
         app, h = self.preparer("2026-12-19T10:00:00")

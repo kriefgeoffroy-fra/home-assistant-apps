@@ -1,5 +1,5 @@
 name: Réveil de Claude
-version: "1.0.0"
+version: "1.0.1"
 slug: reveil_claude
 description: Lance une action GitHub à heure fixe et réveille une tâche planifiée de Claude quand une liste reçoit une demande
 url: https://github.com/kriefgeoffroy-fra/home-assistant-apps/tree/main/reveil_claude
