@@ -17,7 +17,7 @@ Un jeton à grain fin (fine-grained), limité au seul dépôt de l'action, avec 
 
 https://github.com/settings/personal-access-tokens/new?name=R%C3%A9veil+de+Claude&expires_in=366&actions=write
 
-L'app vérifie la clé une fois par jour et note sa date d'expiration dans son capteur.
+L'app vérifie la clé une fois par jour et note sa date d'expiration dans son capteur. Si GitHub refuse la clé, l'app la revérifie toutes les heures : il peut refuser un moment une clé valable, par exemple quand il limite les demandes. À l'heure de l'action, l'app essaie quand même, puis recommence toutes les trois minutes.
 
 ### La clé Claude
 
@@ -30,7 +30,7 @@ Sur la page des tâches planifiées de Claude (claude.ai/code/routines), ouvrir 
 | Dépôt GitHub | Le dépôt de l'action, `propriétaire/dépôt` |
 | Action GitHub | Le nom du fichier de l'action, par exemple `nuit.yml` |
 | Entrées de l'action | Une ligne par entrée, `nom=valeur` |
-| Heure de l'action | `HH:MM`, à l'heure de Home Assistant. L'action peut encore partir dans les 20 minutes qui suivent (redémarrage, panne de réseau), une seule fois par jour |
+| Heure de l'action | `HH:MM`, à l'heure de Home Assistant. L'action peut encore partir dans les 20 minutes qui suivent (redémarrage, panne de réseau, refus passager de GitHub), une seule fois par jour |
 | Adresse de la tâche de Claude | L'adresse du bouton d'appel, `https://api.anthropic.com/v1/claude_code/routines/trig_.../fire` |
 | Liste à surveiller | La liste de tâches, par exemple `todo.demandes` |
 | Pauses | Plages `HH:MM-HH:MM` sans réveil, par exemple autour du passage programmé de la tâche, qui traite déjà la liste |

@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import NamedTuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 DATA = Path(os.environ.get("REVEIL_DATA", "/data"))
 OPTIONS = DATA / "options.json"
@@ -50,6 +50,8 @@ AGENT = f"reveil-claude/{VERSION}"
 FENETRE_ACTION = timedelta(minutes=20)       # après l'heure prévue, l'action peut encore partir
 SUIVI_ACTION = timedelta(minutes=40)         # durée pendant laquelle on suit son exécution
 VERIF_CLE = timedelta(hours=24)              # la clé GitHub se vérifie une fois par jour
+REPRISE_VERIF = timedelta(hours=1)           # clé refusée : nouvelle vérification, le refus peut être passager
+REPRISE_ACTION = timedelta(minutes=3)        # lancement refusé : nouvel essai, tant que la fenêtre est ouverte
 LECTURE_REGLAGES = timedelta(seconds=60)
 ECART_REVEILS = timedelta(minutes=float(os.environ.get("REVEIL_ECART_MINUTES", "5")))
 RELANCE = timedelta(minutes=float(os.environ.get("REVEIL_RELANCE_MINUTES", "45")))
@@ -70,6 +72,7 @@ DEFAUTS: dict = {
 }
 SECRETS = ("cle_github", "cle_claude")
 COMMANDES = ("verifier", "lancer_action", "reveiller")
+REFUS = (401, 403, 404)                      # réponses de GitHub à une clé qui n'ouvre pas l'action
 
 RE_DEPOT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$")
 RE_ACTION = re.compile(r"^[A-Za-z0-9._-]{1,100}\.ya?ml$")
@@ -430,7 +433,7 @@ class Reveil:
         self.reglages_lus = self.horloge()
         self.fuseau: ZoneInfo | None = None
         self.fuseau_lu: datetime | None = None
-        self.refus_github: str | None = None      # clé GitHub refusée (gardée en mémoire seulement)
+        self.refus_github: str | None = None      # clé refusée à la dernière réponse (en mémoire seulement)
         self.refus_claude: str | None = None      # clé Claude refusée, ou adresse inconnue
         self.cle_github_etat = "à saisir"
         self.cle_github_expire: str | None = None
@@ -452,6 +455,7 @@ class Reveil:
                 nouveaux["action_github"] != self.reglages["action_github"]:
             self.refus_github = None
             self.prochaine_verif = None
+            self.action_pas_avant = None
         if nouveaux["cle_claude"] != self.reglages["cle_claude"] or \
                 nouveaux["adresse_claude"] != self.reglages["adresse_claude"]:
             self.refus_claude = None
@@ -502,7 +506,7 @@ class Reveil:
         if not r["cle_github"]:
             self.cle_github_etat = "à saisir"
             return
-        if not action_reglee(r) or self.refus_github == r["cle_github"]:
+        if not action_reglee(r):
             return
         if self.prochaine_verif and maintenant < self.prochaine_verif:
             return
@@ -513,20 +517,24 @@ class Reveil:
             if self.cle_github_etat != "valable":
                 log.info("Clé GitHub vérifiée : elle ouvre l'action %s.", r["action_github"])
             self.cle_github_etat = "valable"
+            self.refus_github = None
             self.prochaine_verif = maintenant + VERIF_CLE
-        elif reponse.code == 401:
-            self.cle_github_etat = "refusée"
-            self.refus_github = r["cle_github"]
-            log.error("GitHub refuse la clé (expirée ou révoquée ?). Il faut en créer une nouvelle.")
-        elif reponse.code in (403, 404):
-            self.cle_github_etat = "sans accès à l'action"
-            self.refus_github = r["cle_github"]
-            log.error("La clé GitHub n'ouvre pas l'action %s du dépôt (code %s) : droits ou nom à revoir.",
-                      r["action_github"], reponse.code)
+        elif reponse.code in REFUS:
+            if self.refus_github != r["cle_github"]:       # une ligne par refus, pas une par heure
+                log.error("La clé GitHub n'ouvre pas l'action %s (code %s), nouvelle vérification toutes les "
+                          "heures. Réponse de GitHub : %s", r["action_github"], reponse.code, message_erreur(reponse))
+            self.noter_refus(maintenant, reponse.code)
         else:
             self.cle_github_etat = "pas vérifiée"
             self.prochaine_verif = maintenant + timedelta(minutes=10)
             log.warning("Vérification de la clé GitHub impossible pour l'instant (code %s).", reponse.code)
+
+    def noter_refus(self, maintenant: datetime, code: int) -> None:
+        """Un refus n'est jamais tenu pour définitif : GitHub peut refuser un moment une clé valable, par exemple
+        quand il limite les demandes. La clé se revérifie, et l'action du jour est essayée quand même."""
+        self.refus_github = self.reglages["cle_github"]
+        self.cle_github_etat = "refusée" if code == 401 else "sans accès à l'action"
+        self.prochaine_verif = maintenant + REPRISE_VERIF
 
     def lire_expiration(self, reponse: Reponse) -> None:
         expire = reponse.entetes.get("github-authentication-token-expiration")
@@ -535,7 +543,7 @@ class Reveil:
 
     def action_due(self, local: datetime) -> bool:
         r = self.reglages
-        if not action_reglee(r) or not r["cle_github"] or self.refus_github == r["cle_github"]:
+        if not action_reglee(r) or not r["cle_github"]:
             return False
         if self.etat.d.get("action_jour") == local.date().isoformat():
             return False
@@ -560,25 +568,28 @@ class Reveil:
             self.etat.sauver()
             self.suivi_pas_avant = maintenant + timedelta(seconds=45)
             self.cle_github_etat = "valable"
+            self.refus_github = None
             log.info("Action %s lancée%s.", r["action_github"], " à la main" if manuel else "")
-        elif reponse.code in (401, 403, 404, 422):
-            if reponse.code in (401, 403, 404):
-                self.refus_github = r["cle_github"]
-                self.cle_github_etat = "refusée" if reponse.code == 401 else "sans accès à l'action"
+            return
+        refus = reponse.code in REFUS
+        if refus:
+            self.noter_refus(maintenant, reponse.code)
+        if reponse.code == 422 or (refus and manuel):
             self.etat.d["action"] = {"lancee": iso(maintenant), "resultat": f"refusée par GitHub ({reponse.code})",
                                      "manuel": manuel}
             if not manuel and jour:
                 self.etat.d["action_jour"] = jour
             log.error("GitHub refuse de lancer l'action (code %s) : %s", reponse.code, message_erreur(reponse))
         else:
-            self.action_pas_avant = maintenant + timedelta(minutes=1)
+            attente = REPRISE_ACTION if refus else timedelta(minutes=1)
+            self.action_pas_avant = maintenant + attente
             self.etat.d["action"] = {"lancee": None, "resultat": f"pas encore partie (code {reponse.code})",
-                                     "essai": iso(maintenant), "manuel": manuel}
-            log.warning("Action GitHub pas lancée (code %s), nouvel essai dans une minute : %s",
-                        reponse.code, message_erreur(reponse))
+                                     "essai": iso(maintenant), "code": reponse.code, "manuel": manuel}
+            log.warning("Action GitHub pas lancée (code %s), nouvel essai dans %d min : %s",
+                        reponse.code, attente.total_seconds() // 60, message_erreur(reponse))
 
     def cloturer_action(self, local: datetime) -> None:
-        """Passé la fenêtre sans que l'action parte (GitHub injoignable), le dire et passer au lendemain."""
+        """Passé la fenêtre sans que l'action parte (GitHub injoignable ou refus), le dire et passer au lendemain."""
         r = self.reglages
         jour = local.date().isoformat()
         if not action_reglee(r) or self.etat.d.get("action_jour") == jour:
@@ -588,8 +599,10 @@ class Reveil:
         essai = lire_date((self.etat.d.get("action") or {}).get("essai"))
         if local >= debut + FENETRE_ACTION and essai and essai.astimezone(local.tzinfo).date() == local.date():
             self.etat.d["action_jour"] = jour
-            self.etat.d["action"]["resultat"] = "pas partie ce matin (GitHub injoignable)"
-            log.error("L'action programmée n'a pas pu partir aujourd'hui : GitHub n'a pas répondu à temps.")
+            code = self.etat.d["action"].get("code")
+            raison = f"refusée par GitHub, code {code}" if code in REFUS else "GitHub injoignable"
+            self.etat.d["action"]["resultat"] = f"pas partie ce matin ({raison})"
+            log.error("L'action programmée n'a pas pu partir aujourd'hui : %s.", raison)
 
     def suivre_action(self, maintenant: datetime) -> None:
         action = self.etat.d.get("action") or {}
