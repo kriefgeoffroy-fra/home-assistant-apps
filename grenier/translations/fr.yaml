@@ -1,0 +1,13 @@
+configuration:
+  sources:
+    name: Sources
+    description: Un nom court (lettres sans accent, chiffres, tirets) et une adresse en https pour chacune
+  heure:
+    name: Heure du passage
+    description: Heure du passage de chaque nuit, sous la forme HH:MM, à l'heure de Home Assistant
+  garder_jours:
+    name: Jours gardés
+    description: Ce qui est plus ancien s'efface, sauf les trois derniers passages et le dernier qu'un essai a ouvert
+  essai_jours:
+    name: Rappel d'essai
+    description: Au bout de combien de jours rappeler qu'un essai d'ouverture est à refaire. 0 pour ne rien rappeler

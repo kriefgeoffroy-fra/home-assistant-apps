@@ -1,0 +1,36 @@
+name: Grenier
+version: "1.0.0"
+slug: grenier
+description: Range chaque nuit des fichiers sur l'appareil
+url: https://github.com/kriefgeoffroy-fra/home-assistant-apps/tree/main/grenier
+arch:
+  - amd64
+  - aarch64
+init: true
+startup: application
+boot: auto
+stdin: true
+# De quoi tenir son capteur et prévenir le téléphone, rien d'autre. Les deux lignes suivantes gardent cet accès quand il ne sera plus donné d'office.
+homeassistant_api: true
+homeassistant_api_proxy: true
+supervisor_api_tcp: true
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:home-roof
+panel_title: Grenier
+panel_admin: true
+# Ce qui est rangé reste sur cet appareil : la sauvegarde de Home Assistant n'emporte que l'état de l'app.
+backup_exclude:
+  - grenier
+options:
+  sources: []
+  heure: "03:40"
+  garder_jours: 30
+  essai_jours: 90
+schema:
+  sources:
+    - nom: str
+      adresse: url
+  heure: match(^([01][0-9]|2[0-3]):[0-5][0-9]$)
+  garder_jours: int(7,400)
+  essai_jours: int(0,400)

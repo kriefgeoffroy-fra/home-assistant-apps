@@ -1,0 +1,35 @@
+#include <tunables/global>
+
+# What the app may do on the device, and nothing more: read its own image, write in its own folder, open ordinary connections.
+profile grenier flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # Ordinary connections. No raw packets, no network settings.
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+
+  # At start, the app hands its folder over to an ordinary account, then leaves root for good. At stop, the signal has to reach it.
+  capability chown,
+  capability kill,
+  capability setgid,
+  capability setuid,
+  signal,
+
+  # Two programs and no other: Python, and the one that passes the stop signal on.
+  /usr/bin/python3* rix,
+  /{usr/,}sbin/docker-init rix,
+
+  # The image is read, never written.
+  / r,
+  /{etc,opt,usr}/** r,
+  /usr/lib/** mr,
+
+  # The app's folder, and SQLite's temporary files.
+  /data/ rw,
+  /data/** rwk,
+  /{var/,}tmp/ r,
+  /{var/,}tmp/** rwk,
+}
