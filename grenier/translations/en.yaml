@@ -1,0 +1,13 @@
+configuration:
+  sources:
+    name: Sources
+    description: A short name (plain letters, digits, hyphens) and an https address for each one
+  heure:
+    name: Time of the run
+    description: Time of the nightly run, as HH:MM, in Home Assistant's time zone
+  garder_jours:
+    name: Days kept
+    description: Anything older is deleted, except the last three runs and the last one an opening test has read
+  essai_jours:
+    name: Opening test reminder
+    description: After how many days to remind you that an opening test is due. 0 for no reminder

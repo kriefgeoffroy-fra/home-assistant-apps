@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Grenier</title>
+<style>
+:root{--fond:#f3f5f8;--carte:#fff;--encre:#17202b;--doux:#566374;--trait:#dfe5ec;--bord:#76828f;--vif:#1f5fd0;--vif-encre:#fff;--bon:#157347;--garde:#8f5400;--mal:#b42318;--creux:#eef2f7}
+@media (prefers-color-scheme:dark){:root{--fond:#0f141a;--carte:#171e27;--encre:#e8edf3;--doux:#9aa8b8;--trait:#28323e;--bord:#7a8896;--vif:#7db0ff;--vif-encre:#08121f;--bon:#5fd39a;--garde:#f0b45c;--mal:#ff8f84;--creux:#1e2732}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--encre);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;accent-color:var(--vif)}
+main{max-width:760px;margin:0 auto;padding:20px 16px 56px;display:grid;gap:16px}
+h1{font-size:1.45rem;margin:0;letter-spacing:-.01em}
+h2{font-size:1.1rem;margin:0 0 6px}
+h2:focus{outline:none}
+p{margin:0 0 12px}
+.doux{color:var(--doux)}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:16px;padding:18px;min-width:0}
+.tete{display:flex;gap:16px;align-items:center}
+.tete p{margin:2px 0 0}
+.porte{width:64px;height:64px;flex:none;color:var(--doux);transition:color .4s}
+.porte .cadran{transform-origin:32px 38px;transition:transform .8s cubic-bezier(.3,1.4,.5,1)}
+.porte.bon{color:var(--bon)}.porte.mal{color:var(--mal)}.porte.garde{color:var(--garde)}
+.porte.bon .cadran{transform:rotate(90deg)}
+.porte.actif{color:var(--vif)}.porte.actif .cadran{animation:tourne 2.4s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.porte,.porte .cadran{animation:none!important;transition:none}}
+button{font:inherit;font-weight:600;border-radius:12px;border:1px solid var(--trait);background:var(--creux);color:var(--encre);padding:11px 16px;min-height:48px;cursor:pointer}
+button.fort{background:var(--vif);border-color:var(--vif);color:var(--vif-encre)}
+button.lien{background:none;border:0;color:var(--vif);padding:8px 0;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+button:disabled{opacity:.55;cursor:default}
+:is(button,input,textarea,select,summary,a):focus-visible{outline:3px solid var(--vif);outline-offset:2px}
+.rang{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+ol.mots{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+ol.mots li{display:flex;gap:10px;align-items:baseline;background:var(--creux);border-radius:10px;padding:9px 12px;font-size:1.06rem;font-weight:600}
+ol.mots span{color:var(--doux);font-weight:500;font-size:.88rem;min-width:1.5em;text-align:right;user-select:none}
+label{display:block;font-weight:600;margin:0 0 4px}
+input,textarea,select{font:inherit;font-size:max(1rem,1em);width:100%;color:inherit;background:var(--carte);border:1px solid var(--bord);border-radius:10px;padding:11px 12px;min-height:48px}
+textarea{min-height:92px;resize:vertical}
+[aria-invalid=true]{border-color:var(--mal);box-shadow:inset 0 0 0 1px var(--mal)}
+.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:0 0 14px}
+.avis{border-left:4px solid var(--garde);background:var(--creux);border-radius:0 10px 10px 0;padding:10px 12px;margin:0 0 12px}
+.avis.mal{border-color:var(--mal)}.avis.bon{border-color:var(--bon)}
+.avis button{background:var(--carte);border-color:var(--bord)}
+.defaut{margin:12px 0 0}
+.source+.source{border-top:1px solid var(--trait);padding:12px 0 0;margin:12px 0 0}
+.source strong{display:block}
+progress{width:100%;margin:6px 0 0}
+.fichiers{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--trait)}
+.fichiers li{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--trait);min-height:48px}
+.fichiers .nom{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left;padding:10px 0}
+.fichiers button.nom{background:none;border:0;border-radius:6px;color:var(--vif)}
+.fichiers .poids{color:var(--doux);font-size:.88rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+a{color:var(--vif)}
+.fichiers a,#toutprendre{padding:12px 4px}
+pre{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:.82rem/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--creux);border-radius:10px;padding:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+dialog{border:1px solid var(--trait);border-radius:18px;background:var(--carte);color:inherit;padding:20px;max-width:min(460px,calc(100vw - 32px))}
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{background:rgb(8 14 22/.55);overflow:hidden;overscroll-behavior:contain}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header class="carte tete">
+    <svg class="porte" id="porte" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 32 32 6l28 26M11 26v32h42V26"/><circle cx="32" cy="38" r="12"/>
+      <g class="cadran"><path d="M32 26v24M20 38h24"/></g>
+    </svg>
+    <div><h1>Grenier</h1><p id="situation" class="doux" role="status">Un instant...</p></div>
+  </header>
+
+  <section class="carte" id="creer" hidden>
+    <div id="etape1">
+      <h2 tabindex="-1">D'abord, la clé</h2>
+      <p>Les copies s'ouvrent avec douze mots. Ils s'affichent une seule fois et l'app ne les garde pas : sans eux, personne ne peut lire les copies, même avec cet appareil en main.</p>
+      <p class="avis http" hidden>Cette page est ouverte sans https : les mots circuleraient en clair sur le réseau de la maison. Mieux vaut la rouvrir par l'adresse en https de Home Assistant.</p>
+      <div class="rang"><button type="button" class="fort" id="nouvelle">Créer mes douze mots</button><button type="button" class="lien" id="dejamots">J'ai déjà mes douze mots</button></div>
+    </div>
+    <div id="etape2" hidden>
+      <h2 tabindex="-1">Les douze mots, dans l'ordre</h2>
+      <p>À noter sur papier ou dans un gestionnaire de mots de passe, avec leur numéro. Pas de capture d'écran : elle partirait avec les photos.</p>
+      <ol class="mots" id="mots"></ol>
+      <div class="rang"><button type="button" class="fort" id="note">C'est noté</button><button type="button" id="copier">Copier</button><span id="copie" class="doux" role="status"></span></div>
+    </div>
+    <form id="etape3" aria-labelledby="titre3" novalidate hidden>
+      <h2 id="titre3" tabindex="-1">Vérification</h2>
+      <p>Trois mots à recopier depuis la note.</p>
+      <div class="trois" id="trois"></div>
+      <div class="rang"><button class="fort">Valider la clé</button><button type="button" id="revoir">Revoir les mots</button></div>
+    </form>
+    <form id="etape4" aria-labelledby="titre4" novalidate hidden>
+      <h2 id="titre4" tabindex="-1">Reprendre une clé</h2>
+      <p class="avis http" hidden>Cette page est ouverte sans https : les mots circuleraient en clair sur le réseau de la maison. Mieux vaut la rouvrir par l'adresse en https de Home Assistant.</p>
+      <label for="reprise">Les douze mots, dans l'ordre</label>
+      <textarea id="reprise" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="defaut-creer"></textarea>
+      <div class="rang" style="margin-top:12px"><button class="fort">Reprendre cette clé</button><button type="button" id="annuler">Annuler</button></div>
+    </form>
+    <p class="avis mal defaut" id="defaut-creer" role="alert" hidden></p>
+  </section>
+
+  <section class="carte" id="copies" aria-labelledby="titre-copies" hidden>
+    <h2 id="titre-copies">Les copies</h2>
+    <div id="sources"></div>
+    <div id="encours" hidden><label for="barre" id="encourstexte" style="margin:14px 0 0;font-weight:500"></label><progress id="barre" max="1"></progress></div>
+    <div class="rang" style="margin-top:14px"><button type="button" id="collecter">Copier maintenant</button><span class="doux" id="place"></span></div>
+    <p class="avis mal defaut" id="defaut-copies" role="alert" hidden></p>
+  </section>
+
+  <section class="carte" id="ouvrir" aria-labelledby="titre-ouvrir" hidden>
+    <h2 id="titre-ouvrir">Ouvrir avec les douze mots</h2>
+    <p class="doux">Pour vérifier que tout se relit, ou pour reprendre un fichier. L'app oublie les mots au bout de quinze minutes.</p>
+    <div id="controle"></div>
+    <form id="formouvrir" aria-labelledby="titre-ouvrir" novalidate>
+      <p class="avis http" hidden>Cette page est ouverte sans https : les mots circuleraient en clair sur le réseau de la maison. Mieux vaut la rouvrir par l'adresse en https de Home Assistant.</p>
+      <label for="cles">Les douze mots, dans l'ordre</label>
+      <textarea id="cles" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="defaut-ouvrir"></textarea>
+      <div class="rang" style="margin-top:12px"><button class="fort" id="essayer">Essayer l'ouverture</button><button type="button" id="parcourir">Reprendre des fichiers</button></div>
+    </form>
+    <div id="explorer" hidden>
+      <div class="trois" style="margin-top:4px"><div><label for="choixsource">Source</label><select id="choixsource"></select></div><div><label for="choixcopie">Copie du</label><select id="choixcopie"></select></div><search><label for="cherche">Chercher un fichier</label><input id="cherche" type="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></search></div>
+      <div class="rang"><button type="button" id="remonter" hidden>Dossier précédent</button><a id="toutprendre" download>Tout télécharger</a><button type="button" class="lien" id="refermer">Refermer</button></div>
+      <p class="doux" id="ici" role="status" style="margin:8px 0 0"></p>
+      <ul class="fichiers" id="fichiers"></ul>
+      <p class="doux" style="margin:10px 0 0">Une archive finit toujours par BILAN-DE-LA-REPRISE.txt. S'il n'y est pas, le téléchargement a été coupé.</p>
+    </div>
+    <p class="avis mal defaut" id="defaut-ouvrir" role="alert" hidden></p>
+  </section>
+
+  <details class="carte" id="technique"><summary>Journal et réglages</summary>
+    <p style="margin-top:10px">À déclarer dans le script de chaque serveur :</p>
+    <pre id="serveur"></pre>
+    <pre id="journal"></pre>
+    <p style="margin:12px 0 0"><button type="button" class="lien" id="perdus" hidden>J'ai perdu mes douze mots</button></p>
+  </details>
+</main>
+
+<dialog id="refaire" aria-labelledby="titre-refaire">
+  <h2 id="titre-refaire">Créer une nouvelle clé ?</h2>
+  <p>Les copies déjà faites resteront fermées tant que les anciens mots ne sont pas retrouvés. La nouvelle clé servira aux prochaines, une fois déclarée dans le script de chaque serveur : d'ici là, il n'y aura plus de copie.</p>
+  <form method="dialog" class="rang"><button value="" autofocus>Garder ma clé</button><button value="oui">Créer une nouvelle clé</button></form>
+</dialog>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const voir = (id, oui) => { $(id).hidden = !oui; };
+const el = (nom, texte, classe) => { const e = document.createElement(nom); if (texte != null) e.textContent = texte; if (classe) e.className = classe; return e; };
+let etat = null, naissance = null, remplace = false, ouverture = null, dossier = "", parent = "";
+
+const poids = o => { const u = ["octets", "Ko", "Mo", "Go"]; let i = 0; while (o >= 1000 && i < 3) { o /= 1000; i++; } return (i > 1 ? o.toFixed(1).replace(".", ",") : Math.round(o)) + "\u00a0" + u[i]; };
+const nombre = n => Number(n || 0).toLocaleString("fr-FR");
+const quand = s => new Date(s).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const court = s => new Date(s).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const pluriel = (n, un, des) => nombre(n) + "\u00a0" + (n > 1 ? des : un);
+
+function defaut(ou, texte, champ) {
+  const d = $("defaut-" + ou);
+  d.textContent = texte || ""; d.hidden = !texte;
+  for (const c of $(ou).querySelectorAll("[aria-invalid]")) c.removeAttribute("aria-invalid");
+  if (texte && champ) { champ.setAttribute("aria-invalid", "true"); champ.focus(); }
+}
+async function demander(ou, corps) {
+  let r;
+  try { r = await fetch(ou, corps ? { method: "POST", headers: { "Content-Type": "application/json", "X-Grenier-Page": "1" }, body: JSON.stringify(corps) } : { cache: "no-store" }); }
+  catch { throw new Error("L'app ne répond pas."); }
+  const j = await r.json().catch(() => ({ defaut: "L'app ne répond pas." }));
+  if (!r.ok) throw new Error(j.defaut || "L'app ne répond pas.");
+  return j;
+}
+async function essayer(ou, bouton, geste, champ) {
+  defaut(ou, ""); if (bouton) bouton.disabled = true;
+  try { return await geste(); } catch (e) { defaut(ou, e.message, champ && champ(e.message)); } finally { if (bouton) bouton.disabled = false; }
+}
+const relire = async () => { etat = await demander("etat"); montrer(); };
+
+const PHRASES = {
+  "clé à créer": "La clé n'existe pas encore.", "à régler": "La clé est prête. Reste à déclarer les sources.", "première copie à venir": "Tout est réglé, la première copie est à venir.",
+  "au travail": "Au travail...", "en retard": "Pas de copie depuis plus d'un jour.", "dernier essai raté": "Le dernier essai a raté, l'app recommence toute seule.", "copie incomplète": "La copie se fait, mais il en manque.", "clé à redonner": "L'app a perdu sa clé. Redonner les douze mots pour que les copies reprennent.", "à jour": "Tout est à jour."
+};
+const COULEURS = { "à jour": "bon", "au travail": "actif", "en retard": "mal", "clé à redonner": "mal", "copie incomplète": "garde", "dernier essai raté": "garde" };
+const TRAVAUX = { "collecte": "Copie", "inventaire": "Inventaire", "essai d'ouverture": "Essai d'ouverture" };
+
+function montrer() {
+  const phrase = PHRASES[etat.situation] || etat.situation;
+  if ($("situation").textContent !== phrase) $("situation").textContent = phrase;
+  $("porte").setAttribute("class", "porte " + (COULEURS[etat.situation] || ""));
+  for (const x of document.querySelectorAll(".http")) x.hidden = etat.https;
+  voir("creer", !etat.cle || remplace);
+  if (etat.situation === "clé à redonner" && !$("etape1").hidden && !remplace) aller(4);
+  voir("copies", !!etat.cle && (etat.sources.length > 0 || etat.problemes.length > 0));
+  voir("ouvrir", etat.sources.some(s => s.reussite));
+  voir("perdus", (!!etat.cle || etat.situation === "clé à redonner") && !remplace);
+  $("sources").replaceChildren(...etat.sources.map(s => {
+    const d = el("div", null, "source"), x = s.derniere;
+    d.append(el("strong", s.nom), el("span", s.reussite ? "Dernière copie " + quand(s.reussite) : "Pas encore de copie", "doux"));
+    if (x) d.append(el("div", pluriel(x.fichiers, "fichier", "fichiers") + ", " + poids(x.octets) + ", dont " + pluriel(x.neufs, "nouveau", "nouveaux") + ". " + pluriel(s.copies || 0, "copie gardée", "copies gardées") + "."));
+    if (x && x.manquants) d.append(el("div", pluriel(x.manquants, "fichier n'a pas pu être lu", "fichiers n'ont pas pu être lus") + " cette fois.", "doux"));
+    if ((s.incomplet || []).length) {
+      const p = el("div", "Il en manque : " + s.incomplet.join(" ; ") + ". Les dernières copies complètes restent gardées.", "avis"), b = el("button", "C'est normal"); p.style.margin = "8px 0 0";
+      b.type = "button"; b.style.cssText = "display:block;margin-top:8px"; b.disabled = !!etat.travail;
+      b.onclick = () => essayer("copies", b, async () => { try { await demander("travail", { quoi: "accepter", source: s.nom, copie: s.copie }); } finally { await relire(); } });
+      if (s.acceptable) p.append(b);
+      d.append(p);
+    }
+    if (s.perdues) { const p = el("p", "Les copies faites avant " + quand(s.perdues) + " ont disparu du disque de l'appareil. L'app est repartie de zéro.", "avis mal"); p.style.margin = "8px 0 0"; d.append(p); }
+    if (s.erreur) { const p = el("p", "Dernier essai : " + s.erreur + ".", "avis"); p.style.margin = "8px 0 0"; d.append(p); }
+    return d;
+  }), ...etat.problemes.map(p => el("p", p, "avis")), ...(etat.soin ? [el("p", "Le disque de l'appareil a eu un défaut " + quand(etat.soin.le) + ". " + etat.soin.quoi + ".", "avis mal")] : []));
+  $("place").textContent = poids(etat.place_libre) + " libres sur le disque";
+  const t = etat.travail; voir("encours", !!t);
+  if (t) {
+    $("encourstexte").textContent = (TRAVAUX[t.quoi] || t.quoi) + " de " + t.source + (t.etape ? ", " + t.etape : "") + (t.reste ? ", encore " + pluriel(t.reste, "fichier", "fichiers") : "") + (t.quoi === "collecte" && t.total ? ", " + poids(t.fait) + " sur " + poids(t.total) : "");
+    if (t.total) $("barre").value = Math.min(1, t.fait / t.total); else $("barre").removeAttribute("value");
+  }
+  $("collecter").disabled = $("essayer").disabled = !!t;
+  const c = etat.controle, somme = cle => c.sources.reduce((a, b) => a + (b[cle] || 0), 0);
+  $("controle").replaceChildren(...(c && c.sources.length ? [el("p", c.reussi
+    ? "Copie ouverte et vérifiée " + quand(c.le) + " : " + pluriel(somme("fichiers"), "fichier relu", "fichiers relus") + (somme("bases") ? ", dont " + pluriel(somme("bases"), "base de données", "bases de données") : "") + ". Tout ce qu'elle contient se lit."
+    : "Essai " + quand(c.le) + " : " + pluriel(somme("erreurs"), "fichier ne s'ouvre pas", "fichiers ne s'ouvrent pas") + ".", "avis " + (c.reussi ? "bon" : "mal")),
+    ...(somme("manquants") ? [el("p", pluriel(somme("manquants"), "fichier manque", "fichiers manquent") + " à cette copie.", "avis")] : [])] : []));
+  $("serveur").textContent = etat.cle ? "clé publique : " + etat.cle.publique + "\n" + etat.sources.map(s => s.nom + " : " + s.empreinte_jeton).join("\n") : "La clé n'existe pas encore.";
+  $("journal").textContent = etat.journal.slice().reverse().join("\n") || "Journal vide.";
+}
+async function rafraichir() {
+  if (!document.hidden) try { await relire(); } catch (e) { $("situation").textContent = e.message; }
+  setTimeout(rafraichir, etat && etat.travail ? 1500 : 8000);
+}
+
+/* La clé */
+function aller(n) { defaut("creer", ""); for (let i = 1; i <= 4; i++) voir("etape" + i, i === n); $("etape" + n).querySelector("h2").focus(); }
+const nouvelle = bouton => essayer("creer", bouton, async () => {
+  naissance = await demander("cle", { geste: "nouvelle", remplacer: remplace });
+  $("mots").replaceChildren(...naissance.mots.map((m, i) => { const li = el("li"); li.append(el("span", i + 1), m); return li; }));
+  aller(2);
+});
+$("nouvelle").onclick = e => nouvelle(e.currentTarget);
+function copieAncienne(texte) {              // sans https, le navigateur n'offre que l'ancienne façon de copier
+  const t = Object.assign(document.createElement("textarea"), { value: texte, readOnly: true });
+  t.style.cssText = "position:fixed;top:0;opacity:0"; document.body.append(t); t.select();
+  try { return document.execCommand("copy"); } finally { t.remove(); }
+}
+$("copier").onclick = async () => {
+  const texte = naissance.mots.join(" ");
+  let bon = true;
+  try { await navigator.clipboard.writeText(texte); } catch { bon = copieAncienne(texte); }
+  $("copie").textContent = bon ? "Copié" : "La copie est refusée, noter les mots à la main";
+  setTimeout(() => { $("copie").textContent = ""; }, 4000);
+};
+$("note").onclick = () => {
+  $("trois").replaceChildren(...naissance.demandes.map((n, i) => {
+    const d = el("div"), l = el("label", "Mot n° " + n), c = el("input");
+    Object.assign(c, { id: "mot" + n, autocomplete: "off", autocapitalize: "none", spellcheck: false, enterKeyHint: i < 2 ? "next" : "done" }); c.setAttribute("autocorrect", "off"); c.setAttribute("aria-describedby", "defaut-creer");
+    l.htmlFor = c.id; d.append(l, c); return d;
+  }));
+  aller(3);
+};
+$("revoir").onclick = () => aller(2);
+async function clefaite() { remplace = false; naissance = null; $("mots").replaceChildren(); $("trois").replaceChildren(); $("reprise").value = ""; aller(1); await relire(); }
+$("etape3").onsubmit = e => { e.preventDefault(); essayer("creer", e.submitter, async () => {
+  await demander("cle", { geste: "confirmer", seance: naissance.seance, reponses: Object.fromEntries(naissance.demandes.map(n => [n, $("mot" + n).value])) });
+  await clefaite();
+}, m => { const n = /n° (\d+)/.exec(m); return n && $("mot" + n[1]); }); };
+$("dejamots").onclick = () => { aller(4); $("reprise").focus(); };
+$("annuler").onclick = () => { $("reprise").value = ""; aller(1); };
+$("etape4").onsubmit = e => { e.preventDefault(); essayer("creer", e.submitter, async () => { await demander("cle", { geste: "reprendre", mots: $("reprise").value, remplacer: remplace }); await clefaite(); }, () => $("reprise")); };
+$("perdus").onclick = () => $("refaire").showModal();
+$("refaire").onclose = e => { const oui = e.target.returnValue === "oui"; e.target.returnValue = ""; if (!oui) return; remplace = true; montrer(); aller(1); nouvelle($("nouvelle")); };
+
+/* Les copies */
+$("collecter").onclick = e => essayer("copies", e.currentTarget, async () => { await demander("travail", { quoi: "collecter" }); await relire(); });
+$("formouvrir").onsubmit = e => { e.preventDefault(); essayer("ouvrir", $("essayer"), async () => { await demander("travail", { quoi: "controler", mots: $("cles").value }); $("cles").value = ""; await relire(); }, () => $("cles")); };
+$("parcourir").onclick = e => essayer("ouvrir", e.currentTarget, async () => {
+  ouverture = await demander("ouvrir", { mots: $("cles").value }); $("cles").value = "";
+  $("choixsource").replaceChildren(...ouverture.sources.map(s => new Option(s.nom, s.nom)));
+  voir("formouvrir", false); voir("explorer", true); choisir(); $("choixsource").focus();
+}, () => $("cles"));
+function choisir() { $("choixcopie").replaceChildren(...ouverture.sources.find(s => s.nom === $("choixsource").value).copies.map(c => new Option(court(c.le) + (c.incomplete ? " (incomplète)" : ""), c.nom))); dossier = ""; $("cherche").value = ""; lister(); }
+const adresse = (ou, plus) => ou + "?" + new URLSearchParams({ seance: ouverture.seance, source: $("choixsource").value, copie: $("choixcopie").value, ...plus });
+const lister = () => essayer("ouvrir", null, async () => {
+  const cherche = $("cherche").value.trim(), r = await demander(adresse("fichiers", { dossier, cherche }));
+  $("ici").textContent = (cherche ? pluriel(r.total, "fichier trouvé", "fichiers trouvés") : r.dossier || "À la racine du compte") + (r.total > r.lignes.length ? ", les " + nombre(r.lignes.length) + " premiers sont montrés" : "");
+  voir("remonter", !cherche && !!dossier); voir("toutprendre", !cherche);
+  $("toutprendre").href = adresse("prendre", { chemin: dossier }); $("toutprendre").textContent = dossier ? "Télécharger ce dossier" : "Tout télécharger"; parent = r.parent;
+  $("fichiers").replaceChildren(...r.lignes.map(x => {
+    const li = el("li"), nom = x.nom, a = el("a", "Prendre");
+    if (x.genre === "dossier") { const b = el("button", nom + "/", "nom"); b.type = "button"; b.onclick = () => { dossier = x.cle; lister(); }; li.append(b); } else li.append(el("span", nom, "nom"));
+    a.href = adresse("prendre", { chemin: x.cle }); a.download = ""; a.setAttribute("aria-label", "Prendre " + nom);
+    li.append(el("span", poids(x.octets), "poids"), a);
+    return li;
+  }));
+});
+let attente; $("cherche").oninput = () => { clearTimeout(attente); attente = setTimeout(lister, 350); };
+$("choixsource").onchange = choisir; $("choixcopie").onchange = () => { dossier = ""; lister(); };
+$("remonter").onclick = () => { dossier = parent; lister(); };
+$("refermer").onclick = () => { demander("fermer", { seance: ouverture.seance }).catch(() => {}); ouverture = null; $("fichiers").replaceChildren(); voir("explorer", false); voir("formouvrir", true); defaut("ouvrir", ""); $("cles").focus(); };
+rafraichir();
+</script>
+</body>
+</html>
